@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cas cliniques MG</title>
+  <style>
+    body{margin:0;background:#0e1116;color:#eef2f6;font:16px/1.5 system-ui,sans-serif;padding:16px}
+    .box{max-width:720px;margin:0 auto;background:#161b22;border:1px solid #2b3340;border-radius:12px;padding:18px}
+    button{background:#1f6feb;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:15px;cursor:pointer;margin-top:10px}
+    .opt{display:block;width:100%;text-align:left;background:#0e1116;border:1px solid #30363d;margin:8px 0}
+    .meta{color:#9da7b3;font-size:13px;margin-bottom:8px}
+  </style>
+</head>
+<body>
+  <div class="box" id="app">Chargement…</div>
+  <script>
+    let cases=[], i=0, step=0, score={};
+    const app=document.getElementById('app');
+    fetch('cas.json').then(r=>r.json()).then(d=>{cases=d;render();}).catch(()=>app.textContent='Erreur de chargement de cas.json');
+    function render(){
+      const c=cases[i]; if(!c) return;
+      const head=`<div class="meta">Cas ${i+1}/${cases.length} — Écran ${step+1}/4 • <b>${c.titre}</b></div>`;
+      if(step===0) app.innerHTML=`${head}<h3>${c.ecran1.titre}</h3><p>${c.ecran1.texte}</p><button onclick="step=1;render()">Suivant</button>`;
+      else if(step===1||step===2){
+        const q=step===1?c.qcm1:c.qcm2;
+        app.innerHTML=`${head}<h3>${q.question}</h3>`+q.options.map((o,idx)=>`<button class="opt" onclick="pick(${step},${idx})">${o}</button>`).join('');
+      }else{
+        app.innerHTML=`${head}<h3>Synthèse</h3><p>${c.revelation.resume}</p><p><b>Piège :</b> ${c.revelation.piege}</p><p><b>QCM 1 :</b> ${score[1]?'OK':'À revoir'} • <b>QCM 2 :</b> ${score[2]?'OK':'À revoir'}</p><button onclick="step=0;i=(i+1)%cases.length;score={};render()">Cas suivant</button>`;
+      }
+    }
+    window.pick=(s,idx)=>{score[s]=(idx===(s===1?cases[i].qcm1.bonneReponse:cases[i].qcm2.bonneReponse));step++;render();};
+  </script>
+</body>
+</html>
